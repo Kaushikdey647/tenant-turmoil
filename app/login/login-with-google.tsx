@@ -1,11 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { loginHref } from "@/lib/auth/next-path";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
-export function LoginWithGoogle() {
+type Props = {
+  /** Path to return to, already checked with safeNextPath. */
+  next: string;
+};
+
+export function LoginWithGoogle({ next }: Props) {
   const [pending, setPending] = useState(false);
 
   async function signIn() {
@@ -18,12 +24,12 @@ export function LoginWithGoogle() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${origin}/auth/callback?next=/`,
+        redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
       },
     });
     if (error) {
       setPending(false);
-      window.location.href = `/login?error=auth`;
+      window.location.href = loginHref(next, { error: true });
     }
   }
 

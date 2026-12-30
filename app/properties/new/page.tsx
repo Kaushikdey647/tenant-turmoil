@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { loginHref } from "@/lib/auth/next-path";
 import { createClient } from "@/lib/supabase/server";
 import { PropertySetupForm } from "./property-setup-form";
 
@@ -9,7 +10,7 @@ export default async function NewPropertyPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect(loginHref("/properties/new"));
   }
 
   return (

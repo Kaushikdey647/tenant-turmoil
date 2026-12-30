@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { ChevronLeftIcon, LogOutIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { avatarUrlFromUser, firstNameFromUser } from "@/lib/auth/display-name";
+import { loginHref } from "@/lib/auth/next-path";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,7 +49,18 @@ export function AppNav({ user: serverUser }: AppNavProps) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const back = backTarget(usePathname());
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const back = backTarget(pathname);
+  const query = searchParams.toString();
+  // On the login page itself, keep the destination it was opened with.
+  const logInHref = loginHref(
+    pathname === "/login"
+      ? searchParams.get("next")
+      : query
+        ? `${pathname}?${query}`
+        : pathname,
+  );
   const first = firstNameFromUser(user);
   const avatarUrl = avatarUrlFromUser(user);
 
@@ -113,7 +125,7 @@ export function AppNav({ user: serverUser }: AppNavProps) {
               </DropdownMenu>
             ) : (
               <Button variant="outline" asChild>
-                <Link href="/login">Log in</Link>
+                <Link href={logInHref}>Log in</Link>
               </Button>
             )}
           </nav>
@@ -122,6 +134,7 @@ export function AppNav({ user: serverUser }: AppNavProps) {
       <MobileTabBar
         signedIn={user !== null}
         firstName={first}
+        logInHref={logInHref}
         onSignOut={signOut}
       />
     </>

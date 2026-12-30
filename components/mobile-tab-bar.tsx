@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 type Props = {
   signedIn: boolean;
   firstName: string;
+  logInHref: string;
   onSignOut: () => void;
 };
 
@@ -29,7 +30,7 @@ const tabClass =
   "flex h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium text-muted-foreground outline-none transition-colors active:bg-muted focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 aria-[current=page]:text-primary [&_svg]:h-7 [&_svg]:w-12 [&_svg]:rounded-full [&_svg]:py-1 [&_svg]:transition-colors aria-[current=page]:[&_svg]:bg-primary aria-[current=page]:[&_svg]:text-primary-foreground";
 
 /** Phone-only bottom navigation; desktop uses the links in the header. */
-export function MobileTabBar({ signedIn, firstName, onSignOut }: Props) {
+export function MobileTabBar({ signedIn, firstName, logInHref, onSignOut }: Props) {
   const pathname = usePathname();
   const adding = pathname === "/properties/new";
   const tabs = [
@@ -79,7 +80,7 @@ export function MobileTabBar({ signedIn, firstName, onSignOut }: Props) {
           </DropdownMenu>
         ) : (
           <Link
-            href="/login"
+            href={logInHref}
             aria-current={pathname === "/login" ? "page" : undefined}
             className={tabClass}
           >

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { safeNextPath } from "@/lib/auth/next-path";
 import { createClient } from "@/lib/supabase/server";
 import { LoginWithGoogle } from "./login-with-google";
 import {
@@ -12,20 +13,22 @@ import {
 import { Button } from "@/components/ui/button";
 
 type Props = {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string | string[] }>;
 };
 
 export default async function LoginPage({ searchParams }: Props) {
+  const params = await searchParams;
+  const next = safeNextPath(params.next);
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (user) {
-    redirect("/");
+    redirect(next);
   }
 
-  const params = await searchParams;
   const authError = params.error === "auth";
 
   return (
@@ -43,7 +46,7 @@ export default async function LoginPage({ searchParams }: Props) {
               Something went wrong signing you in. Please try again.
             </p>
           ) : null}
-          <LoginWithGoogle />
+          <LoginWithGoogle next={next} />
           <Button variant="outline" className="hidden md:inline-flex" asChild>
             <Link href="/">Back to home</Link>
           </Button>
