@@ -129,7 +129,7 @@ export function PropertiesResultsMap({ items, className }: Props) {
       ref={containerRef}
       className={
         className ??
-        "properties-results-map min-h-[min(50vh,420px)] w-full overflow-hidden rounded-lg border border-border"
+        "properties-results-map w-full overflow-hidden rounded-lg border border-border"
       }
     />
   );

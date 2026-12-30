@@ -26,18 +26,18 @@ export default async function PropertiesBrowsePage({ searchParams }: Props) {
   const initialHasMore = initialItems.length === PROPERTIES_PAGE_SIZE;
 
   return (
-    <div className="flex flex-1 flex-col bg-background px-4 py-10">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex flex-1 flex-col bg-background px-4 py-5 md:py-10">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 md:gap-6">
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
             Browse properties
           </h1>
-          <p className="text-muted-foreground">
+          <p className="hidden text-muted-foreground md:block">
             Bengaluru listings with community ratings from each note.
           </p>
         </div>
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-foreground">Search addresses</p>
+          <p className="hidden text-sm font-medium text-foreground md:block">Search addresses</p>
           <PropertySearchForm idPrefix="browse-search" />
         </div>
         <PropertiesInfiniteList

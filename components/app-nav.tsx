@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { LogOutIcon } from "lucide-react";
+import { ChevronLeftIcon, LogOutIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { avatarUrlFromUser, firstNameFromUser } from "@/lib/auth/display-name";
+import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -20,6 +22,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 type AppNavProps = {
   user: User | null;
 };
+
+/** Parent screen for pages that sit below a tab; installed apps have no browser back button. */
+function backTarget(pathname: string): { href: string; label: string } | null {
+  if (pathname === "/login") return { href: "/", label: "Home" };
+  if (pathname.startsWith("/properties/"))
+    return { href: "/properties", label: "Browse" };
+  return null;
+}
 
 export function AppNav({ user: serverUser }: AppNavProps) {
   const [user, setUser] = useState(serverUser);
@@ -38,6 +48,7 @@ export function AppNav({ user: serverUser }: AppNavProps) {
     return () => subscription.unsubscribe();
   }, []);
 
+  const back = backTarget(usePathname());
   const first = firstNameFromUser(user);
   const avatarUrl = avatarUrlFromUser(user);
 
@@ -46,57 +57,73 @@ export function AppNav({ user: serverUser }: AppNavProps) {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
-        <Link
-          href="/"
-          className="text-lg font-semibold tracking-tight text-foreground"
-        >
-          Tenant Turmoil
-        </Link>
-        <nav className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" asChild>
-            <Link href="/properties">Browse</Link>
-          </Button>
-          {user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="flex items-center gap-2 px-2"
-                  type="button"
-                >
-                  <Avatar className="size-8">
-                    {avatarUrl ? (
-                      <AvatarImage src={avatarUrl} alt="" />
-                    ) : null}
-                    <AvatarFallback className="text-xs">
-                      {first.slice(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="max-w-[10rem] truncate text-sm font-medium">
-                    {first}
-                  </span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuLabel className="font-normal">
-                  Signed in as {first}
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => void signOut()}>
-                  <LogOutIcon data-icon="inline-start" />
-                  Log out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Button asChild>
-              <Link href="/login">Log in</Link>
+    <>
+      <header className="sticky top-0 z-50 w-full border-b pt-[env(safe-area-inset-top)] border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className="mx-auto relative flex h-12 max-w-5xl items-center justify-center gap-4 px-4 md:h-14 md:justify-between">
+          {back ? (
+            <Link
+              href={back.href}
+              className="absolute left-1 flex h-11 items-center pr-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60 md:hidden"
+            >
+              <ChevronLeftIcon aria-hidden className="size-6" />
+              {back.label}
+            </Link>
+          ) : null}
+          <Link
+            href="/"
+            className="flex h-11 items-center text-base font-semibold tracking-tight text-foreground md:text-lg"
+          >
+            Tenant Turmoil
+          </Link>
+          <nav className="hidden items-center gap-2 md:flex">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/properties">Browse</Link>
             </Button>
-          )}
-        </nav>
-      </div>
-    </header>
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="flex items-center gap-2 px-2"
+                    type="button"
+                  >
+                    <Avatar className="size-8">
+                      {avatarUrl ? (
+                        <AvatarImage src={avatarUrl} alt="" />
+                      ) : null}
+                      <AvatarFallback className="text-xs">
+                        {first.slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="max-w-[10rem] truncate text-sm font-medium">
+                      {first}
+                    </span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuLabel className="font-normal">
+                    Signed in as {first}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => void signOut()}>
+                    <LogOutIcon data-icon="inline-start" />
+                    Log out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button asChild>
+                <Link href="/login">Log in</Link>
+              </Button>
+            )}
+          </nav>
+        </div>
+      </header>
+      <MobileTabBar
+        signedIn={user !== null}
+        firstName={first}
+        onSignOut={signOut}
+      />
+    </>
   );
 }

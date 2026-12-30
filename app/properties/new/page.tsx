@@ -13,13 +13,13 @@ export default async function NewPropertyPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-background px-4 py-10">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="flex flex-1 flex-col bg-background px-4 py-5 md:py-10">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 md:gap-6">
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
             Add your property
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-sm text-muted-foreground md:text-base">
             List where you rent in Bengaluru and document the turmoil with notes
             and photos.
           </p>

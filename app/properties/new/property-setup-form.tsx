@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
+import { RatingPicker } from "@/components/rating-picker";
 import { Separator } from "@/components/ui/separator";
 
 type DraftNote = {
@@ -152,7 +153,7 @@ export function PropertySetupForm() {
   return (
     <form
       onSubmit={(e) => void onSubmit(e)}
-      className="mx-auto flex w-full max-w-2xl flex-col gap-8"
+      className="mx-auto flex w-full max-w-2xl flex-col gap-5 md:gap-8"
     >
       <Card className="relative z-10 overflow-visible">
         <CardHeader>
@@ -208,22 +209,11 @@ export function PropertySetupForm() {
                   rows={4}
                 />
               </div>
-              <div className="flex flex-col gap-2">
-                <span className="text-sm font-medium">Rating for this note</span>
-                <div className="flex flex-wrap gap-1">
-                  {[1, 2, 3, 4, 5].map((r) => (
-                    <Button
-                      key={r}
-                      type="button"
-                      size="sm"
-                      variant={n.rating === r ? "default" : "outline"}
-                      onClick={() => updateNote(n.id, { rating: r })}
-                    >
-                      {r}
-                    </Button>
-                  ))}
-                </div>
-              </div>
+              <RatingPicker
+                label="Rating for this note"
+                value={n.rating}
+                onChange={(rating) => updateNote(n.id, { rating })}
+              />
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`files-${n.id}`}>Photos</Label>
                 <Input
@@ -260,7 +250,7 @@ export function PropertySetupForm() {
 
       <Separator />
 
-      <Button type="submit" disabled={pending} className="w-full sm:w-auto">
+      <Button type="submit" size="lg" disabled={pending} className="w-full md:w-auto">
         {pending ? (
           <>
             <Spinner />

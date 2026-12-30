@@ -103,21 +103,21 @@ export default async function PropertyDetailPage({ params }: Props) {
 
   const avgLabel =
     stats?.avg_rating != null && stats.note_count > 0
-      ? `${Number(stats.avg_rating).toFixed(1)} average (${stats.note_count} notes)`
+      ? `${Number(stats.avg_rating).toFixed(1)} average (${stats.note_count} ${stats.note_count === 1 ? "note" : "notes"})`
       : "No ratings yet";
 
   return (
-    <div className="flex flex-1 flex-col bg-background px-4 py-10">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+    <div className="flex flex-1 flex-col bg-background px-4 py-5 md:py-10">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 md:gap-8">
         <div className="flex flex-col gap-2">
-          <Button variant="ghost" size="sm" className="w-fit px-0" asChild>
+          <Button variant="ghost" size="sm" className="hidden w-fit px-0 md:inline-flex" asChild>
             <Link href="/properties">← All properties</Link>
           </Button>
-          <h1 className="text-3xl font-semibold tracking-tight leading-snug">
+          <h1 className="text-2xl font-semibold tracking-tight leading-snug md:text-3xl">
             {row.address}
           </h1>
           <p className="text-sm text-muted-foreground">{row.city}</p>
-          <Badge variant="secondary" className="w-fit">
+          <Badge variant="secondary" className="h-7 w-fit px-3 text-sm md:h-5 md:px-2 md:text-xs">
             {avgLabel}
           </Badge>
         </div>
@@ -151,7 +151,7 @@ export default async function PropertyDetailPage({ params }: Props) {
           {sortedNotes.length === 0 ? (
             <p className="text-muted-foreground">No notes yet.</p>
           ) : (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-3 md:gap-6">
               {sortedNotes.map((n) => {
                 const urls = n.note_images.map((img) =>
                   publicNoteImageUrl(img.storage_path),

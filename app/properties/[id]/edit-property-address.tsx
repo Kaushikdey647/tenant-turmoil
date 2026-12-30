@@ -8,13 +8,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
+import { MobileDisclosure } from "./mobile-disclosure";
 
 type Props = {
   propertyId: string;
   initialAddress: string;
 };
 
-export function EditPropertyAddressSection({ propertyId, initialAddress }: Props) {
+export function EditPropertyAddressSection({
+  propertyId,
+  initialAddress,
+}: Props) {
   const router = useRouter();
   const [address, setAddress] = useState(initialAddress);
   const [error, setError] = useState<string | null>(null);
@@ -50,38 +54,48 @@ export function EditPropertyAddressSection({ propertyId, initialAddress }: Props
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Edit listing address</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="edit-property-address">Address</Label>
-            <Textarea
-              id="edit-property-address"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              rows={3}
-            />
-          </div>
-          {error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <Button type="submit" disabled={pending} variant="secondary" className="w-fit">
-            {pending ? (
-              <>
-                <Spinner />
-                Saving…
-              </>
-            ) : (
-              "Save address"
-            )}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+    <MobileDisclosure label="Edit address" variant="outline">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Edit listing address</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form
+            onSubmit={(e) => void onSubmit(e)}
+            className="flex flex-col gap-4"
+          >
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edit-property-address">Address</Label>
+              <Textarea
+                id="edit-property-address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                rows={3}
+              />
+            </div>
+            {error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button
+              type="submit"
+              disabled={pending}
+              variant="secondary"
+              className="w-full md:w-fit"
+            >
+              {pending ? (
+                <>
+                  <Spinner />
+                  Saving…
+                </>
+              ) : (
+                "Save address"
+              )}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </MobileDisclosure>
   );
 }

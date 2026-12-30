@@ -249,7 +249,7 @@ export function AddressTypeahead({
                 role="option"
                 aria-selected={activeIndex === index}
                 className={cn(
-                  "flex cursor-pointer flex-col gap-0.5 px-3 py-2 text-sm outline-none",
+                  "flex min-h-11 cursor-pointer flex-col justify-center gap-0.5 px-3 py-2 text-sm outline-none active:bg-accent",
                   activeIndex === index ? "bg-accent text-accent-foreground" : "",
                 )}
                 onMouseDown={(e) => e.preventDefault()}
@@ -272,7 +272,7 @@ export function AddressTypeahead({
         type="button"
         variant="outline"
         size="sm"
-        className="w-full sm:w-auto"
+        className="w-full md:w-auto"
         disabled={disabled}
         onClick={() => setMapOpen(true)}
       >

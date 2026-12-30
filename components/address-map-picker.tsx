@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { LeafletMouseEvent, Map as LeafletMap, Marker } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Button } from "@/components/ui/button";
@@ -211,7 +212,8 @@ export function AddressMapPicker({ open, onOpenChange, onConfirm }: Props) {
 
   if (!open) return null;
 
-  return (
+  // Rendered at the page root so the header and tab bar cannot cover it.
+  return createPortal(
     <div className="fixed inset-0 z-[200] flex items-end justify-center sm:items-center sm:p-4">
       <button
         type="button"
@@ -219,12 +221,16 @@ export function AddressMapPicker({ open, onOpenChange, onConfirm }: Props) {
         aria-label="Close map"
         onClick={() => onOpenChange(false)}
       />
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-lg border border-border bg-background p-4 shadow-lg sm:rounded-lg">
-        <h2 className="text-lg font-semibold">Pin your address</h2>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="map-picker-title"
+        className="relative z-10 flex max-h-[92dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg sm:rounded-lg">
+        <h2 id="map-picker-title" className="text-lg font-semibold">Pin your address</h2>
         {geoHint ? <p className="text-sm text-muted-foreground">{geoHint}</p> : null}
         <div
           ref={containerRef}
-          className="address-map-picker min-h-[280px] w-full overflow-hidden rounded-md border"
+          className="address-map-picker h-[45dvh] w-full shrink-0 overflow-hidden rounded-lg border sm:h-[280px]"
         />
         <div className="flex flex-col gap-2">
           <Label htmlFor="map-address-label">Address as it should appear</Label>
@@ -244,7 +250,7 @@ export function AddressMapPicker({ open, onOpenChange, onConfirm }: Props) {
             {confirmError}
           </p>
         ) : null}
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="grid grid-cols-2 gap-2 pt-1 sm:flex">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
@@ -254,6 +260,7 @@ export function AddressMapPicker({ open, onOpenChange, onConfirm }: Props) {
         </div>
         <p className="text-xs text-muted-foreground">Map data © OpenStreetMap contributors.</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

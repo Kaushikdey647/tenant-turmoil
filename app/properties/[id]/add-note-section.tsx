@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
+import { RatingPicker } from "@/components/rating-picker";
+import { MobileDisclosure } from "./mobile-disclosure";
 
 type Props = {
   propertyId: string;
@@ -66,73 +68,60 @@ export function AddNoteSection({ propertyId, isOwner = false }: Props) {
     router.refresh();
   }
 
+  const title = isOwner ? "Add another note" : "Add a note";
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">
-          {isOwner ? "Add another note" : "Add a note"}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form
-          onSubmit={(e) => void onSubmit(e)}
-          className="flex flex-col gap-4"
-        >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="add-note-body">What happened?</Label>
-            <Textarea
-              id="add-note-body"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              rows={4}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">Rating</span>
-            <div className="flex flex-wrap gap-1">
-              {[1, 2, 3, 4, 5].map((r) => (
-                <Button
-                  key={r}
-                  type="button"
-                  size="sm"
-                  variant={rating === r ? "default" : "outline"}
-                  onClick={() => setRating(r)}
-                >
-                  {r}
-                </Button>
-              ))}
+    <MobileDisclosure label={title}>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">{title}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form
+            onSubmit={(e) => void onSubmit(e)}
+            className="flex flex-col gap-4"
+          >
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="add-note-body">What happened?</Label>
+              <Textarea
+                id="add-note-body"
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                rows={4}
+              />
             </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="add-note-files">Photos</Label>
-            <Input
-              id="add-note-files"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              multiple
-              onChange={(e) => {
-                const list = e.target.files;
-                setFiles(list ? Array.from(list) : []);
-              }}
-            />
-          </div>
-          {error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <Button type="submit" disabled={pending}>
-            {pending ? (
-              <>
-                <Spinner />
-                Saving…
-              </>
-            ) : (
-              "Publish note"
-            )}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+            <RatingPicker label="Rating" value={rating} onChange={setRating} />
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="add-note-files">Photos</Label>
+              <Input
+                id="add-note-files"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple
+                onChange={(e) => {
+                  const list = e.target.files;
+                  setFiles(list ? Array.from(list) : []);
+                }}
+              />
+            </div>
+            {error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" disabled={pending}>
+              {pending ? (
+                <>
+                  <Spinner />
+                  Saving…
+                </>
+              ) : (
+                "Publish note"
+              )}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </MobileDisclosure>
   );
 }

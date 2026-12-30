@@ -29,7 +29,7 @@ export default async function LoginPage({ searchParams }: Props) {
   const authError = params.error === "auth";
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-background px-4 py-16">
+    <div className="flex flex-1 items-center justify-center bg-background px-4 py-8 md:py-16">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Log in</CardTitle>
@@ -44,7 +44,7 @@ export default async function LoginPage({ searchParams }: Props) {
             </p>
           ) : null}
           <LoginWithGoogle />
-          <Button variant="outline" asChild>
+          <Button variant="outline" className="hidden md:inline-flex" asChild>
             <Link href="/">Back to home</Link>
           </Button>
         </CardContent>

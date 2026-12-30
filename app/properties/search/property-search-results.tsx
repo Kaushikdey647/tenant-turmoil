@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PropertyListItem } from "@/lib/data/properties";
 import { PROPERTIES_PAGE_SIZE } from "@/lib/data/properties";
 import { PropertySearchForm } from "@/components/property-search-form";
 import { PropertiesResultsMap } from "@/components/properties-results-map";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { PropertyCard } from "@/components/property-card";
+import { ViewToggle } from "@/components/view-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -98,10 +98,10 @@ export function PropertySearchResults({
   }, [loadMore]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3 md:gap-6">
       <PropertySearchForm defaultQuery={initialQuery} idPrefix="results-search" />
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+      <div className="flex flex-col gap-3 lg:flex-row lg:gap-4 lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted-foreground">Showing results for</span>
@@ -110,26 +110,7 @@ export function PropertySearchResults({
             </Badge>
           </div>
 
-          <div className="flex gap-2 lg:hidden">
-            <Button
-              type="button"
-              variant={view === "list" ? "default" : "outline"}
-              size="sm"
-              aria-pressed={view === "list"}
-              onClick={() => setViewAndUrl("list")}
-            >
-              List
-            </Button>
-            <Button
-              type="button"
-              variant={view === "map" ? "default" : "outline"}
-              size="sm"
-              aria-pressed={view === "map"}
-              onClick={() => setViewAndUrl("map")}
-            >
-              Map
-            </Button>
-          </div>
+          <ViewToggle view={view} onChange={setViewAndUrl} />
 
           <div
             className={
@@ -144,25 +125,9 @@ export function PropertySearchResults({
               </p>
             ) : (
               <>
-                {items.map((p) => {
-                  const avg = p.stats?.avg_rating;
-                  const label =
-                    avg != null && !Number.isNaN(Number(avg))
-                      ? `${Number(avg).toFixed(1)} avg`
-                      : "No ratings yet";
-                  return (
-                    <Link key={p.id} href={`/properties/${p.id}`} className="block">
-                      <Card className="transition-colors hover:bg-muted/40">
-                        <CardHeader className="flex flex-row items-center justify-between gap-2">
-                          <CardTitle className="text-base font-medium leading-snug">
-                            {p.address}
-                          </CardTitle>
-                          <Badge variant="secondary">{label}</Badge>
-                        </CardHeader>
-                      </Card>
-                    </Link>
-                  );
-                })}
+                {items.map((p) => (
+                  <PropertyCard key={p.id} property={p} />
+                ))}
                 <div ref={sentinelRef} className="h-4 w-full" aria-hidden />
                 {loading ? (
                   <div className="flex flex-col gap-2">
@@ -188,9 +153,6 @@ export function PropertySearchResults({
               : "hidden w-full min-w-0 lg:block lg:sticky lg:top-20 lg:w-[min(100%,480px)] lg:shrink-0"
           }
         >
-          <p className="mb-2 text-sm text-muted-foreground lg:hidden">
-            Map shows listings with a saved pin inside Bengaluru.
-          </p>
           <PropertiesResultsMap items={items} />
           {view === "map" && hasMore ? (
             <div className="mt-3 lg:hidden">
