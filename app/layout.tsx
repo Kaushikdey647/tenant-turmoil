@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Tenant Turmoil — Bengaluru renters",
   description:
-    "Log issues in your rented flat—leaks, power cuts, and more—and browse how other properties stack up across Bengaluru.",
+    "Know the flat before you pay the deposit. Reviews of Bengaluru flats from people who lived there.",
   appleWebApp: { capable: true, title: "Turmoil", statusBarStyle: "default" },
 };
 
