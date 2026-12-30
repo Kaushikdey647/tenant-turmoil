@@ -7,6 +7,7 @@ import {
   type PropertyRow,
 } from "@/lib/data/properties";
 import { publicNoteImageUrl } from "@/lib/storage/note-image-url";
+import { formatNoteDate } from "@/lib/format-date";
 import { ImageCarousel } from "@/components/image-carousel";
 import { RatingBreakdown } from "./rating-breakdown";
 import { AddNoteSection } from "./add-note-section";
@@ -163,7 +164,7 @@ export default async function PropertyDetailPage({ params }: Props) {
                         {n.rating} / 5
                       </CardTitle>
                       <span className="text-xs text-muted-foreground">
-                        {new Date(n.created_at).toLocaleDateString()}
+                        {formatNoteDate(n.created_at)}
                       </span>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4">
