@@ -25,7 +25,7 @@ export function ViewToggle({
           type="button"
           aria-pressed={view === value}
           onClick={() => onChange(value)}
-          className="flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+          className="flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
         >
           <Icon aria-hidden className="size-4" />
           {label}

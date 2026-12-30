@@ -23,7 +23,7 @@ export function PropertyCard({ property }: { property: PropertyListItem }) {
       </span>
       {rated ? (
         <Badge variant="secondary" className="h-7 px-2.5 text-sm tabular-nums">
-          <StarIcon aria-hidden className="fill-current" />
+          <StarIcon aria-hidden className="fill-star text-star" />
           <span className="sr-only">Average rating </span>
           {Number(avg).toFixed(1)}
         </Badge>

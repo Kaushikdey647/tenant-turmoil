@@ -37,7 +37,7 @@ export function RatingBreakdown({ stats }: Props) {
         <div key={stars} className="flex items-center gap-3">
           <span className="w-10 text-sm tabular-nums">{stars} star</span>
           <Progress
-            className="h-2 flex-1"
+            className="h-2 flex-1 [&_[data-slot=progress-indicator]]:bg-star"
             value={Math.round((count / maxCount) * 100)}
           />
           <span className="w-8 text-right text-sm tabular-nums text-muted-foreground">

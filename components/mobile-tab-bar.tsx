@@ -26,7 +26,7 @@ type Props = {
 };
 
 const tabClass =
-  "flex h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium text-muted-foreground outline-none transition-colors active:bg-muted focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 aria-[current=page]:text-foreground [&_svg]:size-6";
+  "flex h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium text-muted-foreground outline-none transition-colors active:bg-muted focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 aria-[current=page]:text-primary [&_svg]:h-7 [&_svg]:w-12 [&_svg]:rounded-full [&_svg]:py-1 [&_svg]:transition-colors aria-[current=page]:[&_svg]:bg-primary aria-[current=page]:[&_svg]:text-primary-foreground";
 
 /** Phone-only bottom navigation; desktop uses the links in the header. */
 export function MobileTabBar({ signedIn, firstName, onSignOut }: Props) {

@@ -12,6 +12,7 @@ import { ImageCarousel } from "@/components/image-carousel";
 import { RatingBreakdown } from "./rating-breakdown";
 import { AddNoteSection } from "./add-note-section";
 import { EditPropertyAddressSection } from "./edit-property-address";
+import { StarIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -119,6 +120,9 @@ export default async function PropertyDetailPage({ params }: Props) {
           </h1>
           <p className="text-sm text-muted-foreground">{row.city}</p>
           <Badge variant="secondary" className="h-7 w-fit px-3 text-sm md:h-5 md:px-2 md:text-xs">
+            {stats && stats.note_count > 0 ? (
+              <StarIcon aria-hidden className="fill-star text-star" />
+            ) : null}
             {avgLabel}
           </Badge>
         </div>
@@ -160,7 +164,8 @@ export default async function PropertyDetailPage({ params }: Props) {
                 return (
                   <Card key={n.id}>
                     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-                      <CardTitle className="text-base font-medium">
+                      <CardTitle className="flex items-center gap-1.5 text-base font-medium">
+                        <StarIcon aria-hidden className="size-4 fill-star text-star" />
                         {n.rating} / 5
                       </CardTitle>
                       <span className="text-xs text-muted-foreground">

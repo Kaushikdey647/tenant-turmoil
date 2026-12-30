@@ -42,7 +42,7 @@ export default async function Home() {
           <div className="flex max-w-2xl flex-col gap-4">
             <PropertySearchForm idPrefix="home-search" />
             <div className="grid grid-cols-2 gap-2 md:flex md:items-center md:gap-3">
-              <Button asChild size="lg">
+              <Button asChild variant="outline" size="lg">
                 <Link href={ctaHref}>{ctaLabel}</Link>
               </Button>
               {user ? (

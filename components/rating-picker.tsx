@@ -1,3 +1,4 @@
+import { StarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function RatingPicker({
@@ -18,11 +19,15 @@ export function RatingPicker({
             key={r}
             type="button"
             aria-pressed={value === r}
-            variant={value === r ? "default" : "outline"}
-            className="text-base md:w-9 md:text-sm"
+            variant="outline"
+            className="gap-1 px-0 text-base aria-pressed:border-star aria-pressed:bg-star/15 aria-pressed:font-semibold md:w-12 md:px-0 md:text-sm"
             onClick={() => onChange(r)}
           >
             {r}
+            <StarIcon
+              aria-hidden
+              className={r <= value ? "fill-star text-star" : "text-muted-foreground/60"}
+            />
           </Button>
         ))}
       </div>

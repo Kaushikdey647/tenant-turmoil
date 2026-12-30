@@ -63,7 +63,7 @@ export function AppNav({ user: serverUser }: AppNavProps) {
           {back ? (
             <Link
               href={back.href}
-              className="absolute left-1 flex h-11 items-center pr-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60 md:hidden"
+              className="absolute left-1 flex h-11 items-center pr-3 text-sm font-medium text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60 md:hidden"
             >
               <ChevronLeftIcon aria-hidden className="size-6" />
               {back.label}
@@ -112,7 +112,7 @@ export function AppNav({ user: serverUser }: AppNavProps) {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button asChild>
+              <Button variant="outline" asChild>
                 <Link href="/login">Log in</Link>
               </Button>
             )}
