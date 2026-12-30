@@ -16,13 +16,18 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import { RatingPicker } from "@/components/rating-picker";
+import {
+  focusRatingPicker,
+  RATING_REQUIRED,
+  RatingPicker,
+} from "@/components/rating-picker";
 import { Separator } from "@/components/ui/separator";
 
 type DraftNote = {
   id: string;
   body: string;
-  rating: number;
+  /** Null until the person chooses. */
+  rating: number | null;
   files: File[];
   progress: NoteSaveProgress;
 };
@@ -31,7 +36,7 @@ function newDraftNote(): DraftNote {
   return {
     id: crypto.randomUUID(),
     body: "",
-    rating: 5,
+    rating: null,
     files: [],
     progress: newNoteSaveProgress(),
   };
@@ -41,12 +46,17 @@ function noteNeedsSave(n: DraftNote): boolean {
   return n.body.trim().length > 0 || n.files.length > 0;
 }
 
+function isRated(n: DraftNote): n is DraftNote & { rating: number } {
+  return n.rating !== null;
+}
+
 export function PropertySetupForm() {
   const router = useRouter();
   const [address, setAddress] = useState("");
   const [selectedPlace, setSelectedPlace] = useState<PlaceSuggestion | null>(null);
   const [notes, setNotes] = useState<DraftNote[]>([newDraftNote()]);
   const [error, setError] = useState<string | null>(null);
+  const [showRatingErrors, setShowRatingErrors] = useState(false);
   const [pending, setPending] = useState(false);
   /** Set once the listing exists, so a retry resumes instead of listing it twice. */
   const [savedPropertyId, setSavedPropertyId] = useState<string | null>(null);
@@ -68,6 +78,7 @@ export function PropertySetupForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setShowRatingErrors(false);
 
     const trimmedAddress = address.trim();
     if (!trimmedAddress) {
@@ -79,15 +90,15 @@ export function PropertySetupForm() {
       return;
     }
 
-    const toSave = notes.filter(noteNeedsSave);
+    const started = notes.filter(noteNeedsSave);
+    const unrated = started.find((n) => !isRated(n));
+    if (unrated) {
+      setShowRatingErrors(true);
+      focusRatingPicker(`rating-${unrated.id}`);
+      return;
+    }
+    const toSave = started.filter(isRated);
     for (const n of toSave) {
-      if (n.rating < 1 || n.rating > 5) {
-        setError("Each note needs a rating from 1 to 5.");
-        return;
-      }
-      if (!n.body.trim() && n.files.length === 0) {
-        continue;
-      }
       if (!n.body.trim()) {
         setError("Add text for each note that has photos.");
         return;
@@ -210,9 +221,15 @@ export function PropertySetupForm() {
                 />
               </div>
               <RatingPicker
+                id={`rating-${n.id}`}
                 label="Rating for this note"
                 value={n.rating}
                 onChange={(rating) => updateNote(n.id, { rating })}
+                error={
+                  showRatingErrors && noteNeedsSave(n) && !isRated(n)
+                    ? RATING_REQUIRED
+                    : null
+                }
               />
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`files-${n.id}`}>Photos</Label>
