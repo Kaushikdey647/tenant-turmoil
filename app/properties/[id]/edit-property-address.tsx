@@ -31,14 +31,19 @@ export function EditPropertyAddressSection({ propertyId, initialAddress }: Props
 
     setPending(true);
     const supabase = createClient();
-    const { error: uErr } = await supabase
+    const { data: updated, error: uErr } = await supabase
       .from("properties")
       .update({ address: trimmed })
-      .eq("id", propertyId);
+      .eq("id", propertyId)
+      .select("id");
 
     setPending(false);
     if (uErr) {
       setError(uErr.message);
+      return;
+    }
+    if (updated.length === 0) {
+      setError("This address is locked because other people have added notes.");
       return;
     }
     router.refresh();

@@ -1,24 +1,24 @@
 import type { NextConfig } from "next";
 
-function supabaseStorageHost(): string | undefined {
+function supabaseUrl(): URL | undefined {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!raw) return undefined;
   try {
-    return new URL(raw).hostname;
+    return new URL(raw);
   } catch {
     return undefined;
   }
 }
 
-const host = supabaseStorageHost();
+const url = supabaseUrl();
 
 const nextConfig: NextConfig = {
-  images: host
+  images: url
     ? {
         remotePatterns: [
           {
-            protocol: "https",
-            hostname: host,
+            protocol: url.protocol === "http:" ? "http" : "https",
+            hostname: url.hostname,
             pathname: "/storage/v1/object/public/**",
           },
         ],

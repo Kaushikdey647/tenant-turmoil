@@ -13,24 +13,13 @@ function parseCoord(raw: string | null): number | null {
   return n;
 }
 
+/** Null means "no address here"; throws on failure so only real answers are cached. */
 async function photonReverseLabel(latitude: number, longitude: number): Promise<string | null> {
-  const url = buildPhotonReverseUrl(latitude, longitude);
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT },
-    });
-  } catch {
-    return null;
-  }
-  if (!res.ok) return null;
-  let body: unknown;
-  try {
-    body = await res.json();
-  } catch {
-    return null;
-  }
-  return parsePhotonReverseLabel(body);
+  const res = await fetch(buildPhotonReverseUrl(latitude, longitude), {
+    headers: { "User-Agent": USER_AGENT },
+  });
+  if (!res.ok) throw new Error(`Photon responded with ${res.status}`);
+  return parsePhotonReverseLabel(await res.json());
 }
 
 export async function GET(request: Request) {
@@ -53,11 +42,20 @@ export async function GET(request: Request) {
   const latKey = lat.toFixed(5);
   const lonKey = lon.toFixed(5);
 
-  const label = await unstable_cache(
-    async () => photonReverseLabel(lat, lon),
-    ["photon-reverse", latKey, lonKey],
-    { revalidate: REVERSE_CACHE_SECONDS },
-  )();
+  let label: string | null;
+  try {
+    label = await unstable_cache(
+      async () => photonReverseLabel(lat, lon),
+      ["photon-reverse-v2", latKey, lonKey],
+      { revalidate: REVERSE_CACHE_SECONDS },
+    )();
+  } catch (error) {
+    console.error("photon reverse:", error);
+    return NextResponse.json(
+      { error: "Address lookup is temporarily unavailable." },
+      { status: 502 },
+    );
+  }
 
   if (label === null || label.length < 1) {
     return NextResponse.json(

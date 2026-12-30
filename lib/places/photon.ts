@@ -30,7 +30,7 @@ export const PHOTON_AUTOCOMPLETE_MIN_QUERY_LENGTH = 2;
 /** Maximum raw query length accepted before normalization (API only). */
 export const PHOTON_AUTOCOMPLETE_MAX_RAW_QUERY_LENGTH = 200;
 
-const PHOTON_BASE = "https://photon.komoot.io/api/";
+const PHOTON_ORIGIN = "https://photon.komoot.io";
 
 const AUTOCOMPLETE_CACHE_KEY_VERSION = "v1";
 
@@ -94,7 +94,7 @@ type PhotonGeoJson = {
 
 export function buildPhotonAutocompleteUrl(normalizedQuery: string): string {
   const params = photonAutocompleteSearchParams(normalizedQuery);
-  return `${PHOTON_BASE}?${params.toString()}`;
+  return `${PHOTON_ORIGIN}/api/?${params.toString()}`;
 }
 
 export function buildPhotonReverseUrl(latitude: number, longitude: number): string {
@@ -103,7 +103,7 @@ export function buildPhotonReverseUrl(latitude: number, longitude: number): stri
     lon: String(longitude),
     lang: "en",
   });
-  return `${PHOTON_BASE}reverse?${params.toString()}`;
+  return `${PHOTON_ORIGIN}/reverse?${params.toString()}`;
 }
 
 /** First feature label from Photon reverse GeoJSON (does not require osm_id). */
@@ -182,28 +182,5 @@ export function parsePhotonGeoJson(json: unknown): PhotonPlaceSuggestion[] {
     });
   }
 
-  return out;
-}
-
-/** Validates jsonb rows from place_autocomplete_cache; returns null if malformed. */
-export function parsePhotonPlaceSuggestionsFromCache(json: unknown): PhotonPlaceSuggestion[] | null {
-  if (!Array.isArray(json)) return null;
-  const out: PhotonPlaceSuggestion[] = [];
-  for (const item of json) {
-    if (!item || typeof item !== "object") return null;
-    const o = item as Record<string, unknown>;
-    if (typeof o.label !== "string") return null;
-    if (typeof o.latitude !== "number" || !Number.isFinite(o.latitude)) return null;
-    if (typeof o.longitude !== "number" || !Number.isFinite(o.longitude)) return null;
-    if (typeof o.osmId !== "number" || !Number.isFinite(o.osmId)) return null;
-    if (typeof o.osmType !== "string" || o.osmType.length < 1) return null;
-    out.push({
-      label: o.label,
-      latitude: o.latitude,
-      longitude: o.longitude,
-      osmId: o.osmId,
-      osmType: o.osmType,
-    });
-  }
   return out;
 }

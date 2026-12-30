@@ -1,30 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { newNoteSaveProgress, saveNoteWithImages } from "@/lib/data/save-note";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-
-function extFromFile(file: File): string {
-  const name = file.name.toLowerCase();
-  const dot = name.lastIndexOf(".");
-  if (dot !== -1) {
-    const e = name.slice(dot + 1);
-    if (["jpg", "jpeg", "png", "webp", "gif"].includes(e)) {
-      return e === "jpeg" ? "jpg" : e;
-    }
-  }
-  if (file.type === "image/jpeg") return "jpg";
-  if (file.type === "image/png") return "png";
-  if (file.type === "image/webp") return "webp";
-  if (file.type === "image/gif") return "gif";
-  return "jpg";
-}
 
 type Props = {
   propertyId: string;
@@ -39,6 +24,7 @@ export function AddNoteSection({ propertyId, isOwner = false }: Props) {
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const progressRef = useRef(newNoteSaveProgress());
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -61,52 +47,18 @@ export function AddNoteSection({ propertyId, isOwner = false }: Props) {
       return;
     }
 
-    const { data: noteRow, error: nErr } = await supabase
-      .from("property_notes")
-      .insert({
-        property_id: propertyId,
-        author_id: user.id,
-        body: body.trim(),
-        rating,
-      })
-      .select("id")
-      .single();
-
-    if (nErr || !noteRow) {
+    const saveError = await saveNoteWithImages(
+      supabase,
+      { propertyId, userId: user.id, body, rating, files },
+      progressRef.current,
+    );
+    if (saveError) {
       setPending(false);
-      setError(nErr?.message ?? "Could not save note.");
+      setError(saveError);
       return;
     }
 
-    const noteId = noteRow.id as string;
-
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const ext = extFromFile(file);
-      const path = `${user.id}/${noteId}/${crypto.randomUUID()}.${ext}`;
-      const { error: uErr } = await supabase.storage
-        .from("note-images")
-        .upload(path, file, { upsert: false });
-
-      if (uErr) {
-        setPending(false);
-        setError(uErr.message);
-        return;
-      }
-
-      const { error: imgErr } = await supabase.from("note_images").insert({
-        note_id: noteId,
-        storage_path: path,
-        sort_order: i,
-      });
-
-      if (imgErr) {
-        setPending(false);
-        setError(imgErr.message);
-        return;
-      }
-    }
-
+    progressRef.current = newNoteSaveProgress();
     setBody("");
     setFiles([]);
     setRating(5);

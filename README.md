@@ -6,9 +6,9 @@ A web app for **renters in Bengaluru** to record what goes wrong in a flat—lea
 
 ## Purpose
 
-- **Document turmoil**: Signed-in users can list **one property per account** (address in Bengaluru) and add **notes**. Each note has text, a **1–5 rating**, and optional **images**.
+- **Document turmoil**: Signed-in users can list **one or more properties** (addresses in Bengaluru) and add **notes** to any listing. Each note has text, a **1–5 rating**, and optional **images**.
 - **Learn from others**: Anyone can **browse** properties and open a **property page** with an aggregate rating, a star breakdown, and every note (with image carousels).
-- **Trust boundaries**: Notes on a property can only be created by the **owner of that listing** (enforced in Postgres with RLS and a trigger). Other users can read but not edit others’ notes.
+- **Trust boundaries**: Any signed-in user can add a note to any listing, and only the author can change it. Owners cannot delete or re-address a listing once other people have added notes. All of this is enforced in Postgres with RLS.
 
 The product goal is simple: make rental pain visible so the next tenant goes in with eyes open.
 
@@ -41,7 +41,7 @@ lib/
   auth/                 # Display name helpers for the nav
   storage/              # Public URLs for note images
 supabase/migrations/    # SQL migrations (apply manually or via your workflow)
-middleware.ts           # Refreshes Supabase session cookies (no forced login)
+proxy.ts                # Refreshes Supabase session cookies (no forced login)
 ```
 
 ---
@@ -77,18 +77,16 @@ Use the **Project URL** and **publishable (anon) key** from the Supabase dashboa
 
 ### 3. Database and storage
 
-SQL lives in:
+SQL lives in `supabase/migrations/`. Apply all of it with the Supabase CLI (v3):
 
-```text
-supabase/migrations/20260415120000_tenant_turmoil_core.sql
+```bash
+npx supabase link <project-ref>
+npx supabase db push --remote
 ```
 
-Apply it using whichever workflow you prefer, for example:
+To test against a throwaway local stack instead (needs Docker), run `npx supabase start`.
 
-- Supabase **SQL Editor** (paste and run the file), or
-- **Supabase CLI** linked to your project (`supabase db push` or your team’s process).
-
-The migration creates tables (`properties`, `property_notes`, `note_images`), a stats view, RLS policies, a note-author trigger, and the **`note-images`** storage bucket.
+Auth redirect URLs live in `supabase/config.toml`; preview with `npx supabase config diff`, then apply with `npx supabase config push`.
 
 ### 4. Authentication (Google)
 
@@ -136,7 +134,7 @@ You deploy **two pieces**: the **Next.js app** (frontend + API routes + middlewa
 
 ### Deploy / migrate the database
 
-- Run the migration SQL against your **production** Supabase project (SQL Editor or CI/CD), **before** or **when** you rely on new tables.
+- Run `npx supabase db push --remote` against your **production** Supabase project (not the SQL Editor, which skips the migration history), **before** or **when** you rely on new tables.
 - Confirm the **`note-images`** bucket exists and policies match what the app expects (see migration file).
 
 ### Images

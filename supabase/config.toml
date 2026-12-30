@@ -1,0 +1,19 @@
+# Only settings this project manages. `supabase config push` leaves everything
+# not declared here (Google credentials, MFA, ...) unchanged on the remote.
+project_id = "tenant-turmoil"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "https://tenant-turmoil.vercel.app/"
+additional_redirect_urls = [
+  "http://localhost:3000",
+  "http://localhost:3000/**",
+  "https://tenant-turmoil.vercel.app/",
+  "https://tenant-turmoil-liart.vercel.app/**",
+]
+
+[auth.email]
+# The app only offers Google sign-in.
+enabled = false

@@ -1,7 +1,11 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import type { PropertyRatingStatsRow, PropertyRow } from "@/lib/data/properties";
+import {
+  PROPERTY_COLUMNS,
+  type PropertyRatingStatsRow,
+  type PropertyRow,
+} from "@/lib/data/properties";
 import { publicNoteImageUrl } from "@/lib/storage/note-image-url";
 import { ImageCarousel } from "@/components/image-carousel";
 import { RatingBreakdown } from "./rating-breakdown";
@@ -36,7 +40,7 @@ export default async function PropertyDetailPage({ params }: Props) {
 
   const { data: property, error: pErr } = await supabase
     .from("properties")
-    .select("*")
+    .select(PROPERTY_COLUMNS)
     .eq("id", id)
     .maybeSingle();
 
@@ -78,7 +82,13 @@ export default async function PropertyDetailPage({ params }: Props) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isOwner = user?.id === row.owner_id;
+  const { data: accessRaw, error: accessError } = await supabase
+    .rpc("property_access", { p_property_id: id })
+    .maybeSingle();
+  if (accessError) console.error("property_access:", accessError);
+  const access = accessRaw as { is_owner: boolean; can_edit: boolean } | null;
+  const isOwner = access?.is_owner ?? false;
+  const canEdit = access?.can_edit ?? false;
 
   const sortedNotes = notes.map((n) => ({
     ...n,
@@ -124,7 +134,7 @@ export default async function PropertyDetailPage({ params }: Props) {
           <RatingBreakdown stats={stats} />
         </section>
 
-        {isOwner ? (
+        {canEdit ? (
           <EditPropertyAddressSection
             key={row.address}
             propertyId={row.id}

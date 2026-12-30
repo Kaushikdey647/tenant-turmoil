@@ -3,6 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import {
+  newNoteSaveProgress,
+  saveNoteWithImages,
+  type NoteSaveProgress,
+} from "@/lib/data/save-note";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AddressTypeahead } from "@/components/address-typeahead";
@@ -18,23 +23,8 @@ type DraftNote = {
   body: string;
   rating: number;
   files: File[];
+  progress: NoteSaveProgress;
 };
-
-function extFromFile(file: File): string {
-  const name = file.name.toLowerCase();
-  const dot = name.lastIndexOf(".");
-  if (dot !== -1) {
-    const e = name.slice(dot + 1);
-    if (["jpg", "jpeg", "png", "webp", "gif"].includes(e)) {
-      return e === "jpeg" ? "jpg" : e;
-    }
-  }
-  if (file.type === "image/jpeg") return "jpg";
-  if (file.type === "image/png") return "png";
-  if (file.type === "image/webp") return "webp";
-  if (file.type === "image/gif") return "gif";
-  return "jpg";
-}
 
 function newDraftNote(): DraftNote {
   return {
@@ -42,6 +32,7 @@ function newDraftNote(): DraftNote {
     body: "",
     rating: 5,
     files: [],
+    progress: newNoteSaveProgress(),
   };
 }
 
@@ -56,6 +47,8 @@ export function PropertySetupForm() {
   const [notes, setNotes] = useState<DraftNote[]>([newDraftNote()]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  /** Set once the listing exists, so a retry resumes instead of listing it twice. */
+  const [savedPropertyId, setSavedPropertyId] = useState<string | null>(null);
 
   function updateNote(id: string, patch: Partial<DraftNote>) {
     setNotes((prev) =>
@@ -112,74 +105,42 @@ export function PropertySetupForm() {
       return;
     }
 
-    const { data: property, error: pErr } = await supabase
-      .from("properties")
-      .insert({
-        owner_id: user.id,
-        address: trimmedAddress,
-        city: "Bengaluru",
-        latitude: selectedPlace.latitude,
-        longitude: selectedPlace.longitude,
-        osm_id: selectedPlace.kind === "photon" ? selectedPlace.osmId : null,
-        osm_type: selectedPlace.kind === "photon" ? selectedPlace.osmType : null,
-        location_source: selectedPlace.kind === "photon" ? "photon" : "map",
-      })
-      .select("id")
-      .single();
-
-    if (pErr || !property) {
-      setPending(false);
-      setError(pErr?.message ?? "Could not save property.");
-      return;
-    }
-
-    const propertyId = property.id as string;
-
-    for (const n of toSave) {
-      const { data: noteRow, error: nErr } = await supabase
-        .from("property_notes")
+    let propertyId = savedPropertyId;
+    if (!propertyId) {
+      const { data: property, error: pErr } = await supabase
+        .from("properties")
         .insert({
-          property_id: propertyId,
-          author_id: user.id,
-          body: n.body.trim(),
-          rating: n.rating,
+          owner_id: user.id,
+          address: trimmedAddress,
+          city: "Bengaluru",
+          latitude: selectedPlace.latitude,
+          longitude: selectedPlace.longitude,
+          osm_id: selectedPlace.kind === "photon" ? selectedPlace.osmId : null,
+          osm_type: selectedPlace.kind === "photon" ? selectedPlace.osmType : null,
+          location_source: selectedPlace.kind === "photon" ? "photon" : "map",
         })
         .select("id")
         .single();
 
-      if (nErr || !noteRow) {
+      if (pErr || !property) {
         setPending(false);
-        setError(nErr?.message ?? "Could not save a note.");
+        setError(pErr?.message ?? "Could not save property.");
         return;
       }
+      propertyId = property.id as string;
+      setSavedPropertyId(propertyId);
+    }
 
-      const noteId = noteRow.id as string;
-
-      for (let i = 0; i < n.files.length; i++) {
-        const file = n.files[i];
-        const ext = extFromFile(file);
-        const path = `${user.id}/${noteId}/${crypto.randomUUID()}.${ext}`;
-        const { error: uErr } = await supabase.storage
-          .from("note-images")
-          .upload(path, file, { upsert: false });
-
-        if (uErr) {
-          setPending(false);
-          setError(uErr.message);
-          return;
-        }
-
-        const { error: imgErr } = await supabase.from("note_images").insert({
-          note_id: noteId,
-          storage_path: path,
-          sort_order: i,
-        });
-
-        if (imgErr) {
-          setPending(false);
-          setError(imgErr.message);
-          return;
-        }
+    for (const n of toSave) {
+      const saveError = await saveNoteWithImages(
+        supabase,
+        { propertyId, userId: user.id, body: n.body, rating: n.rating, files: n.files },
+        n.progress,
+      );
+      if (saveError) {
+        setPending(false);
+        setError(`Your listing is saved, but a note is not: ${saveError}`);
+        return;
       }
     }
 
@@ -207,7 +168,7 @@ export function PropertySetupForm() {
             onSelectedPlaceChange={setSelectedPlace}
             placeholder="Start typing a street or neighbourhood…"
             required
-            disabled={pending}
+            disabled={pending || savedPropertyId !== null}
           />
         </CardContent>
       </Card>
@@ -225,7 +186,7 @@ export function PropertySetupForm() {
           <Card key={n.id}>
             <CardHeader className="flex flex-row items-center justify-between gap-2">
               <CardTitle className="text-base">Note {index + 1}</CardTitle>
-              {notes.length > 1 ? (
+              {notes.length > 1 && !savedPropertyId ? (
                 <Button
                   type="button"
                   variant="ghost"

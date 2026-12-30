@@ -17,7 +17,6 @@ export function normalizePropertySearchQuery(raw: string): string | null {
 
 type SearchPropertiesRpcRow = {
   id: string;
-  owner_id: string;
   address: string;
   city: string;
   created_at: string;
@@ -75,7 +74,6 @@ function rowToPropertyListItem(row: SearchPropertiesRpcRow): PropertyListItem {
 
   return {
     id,
-    owner_id: row.owner_id,
     address: row.address,
     city: row.city,
     created_at: row.created_at,
@@ -88,9 +86,12 @@ function rowToPropertyListItem(row: SearchPropertiesRpcRow): PropertyListItem {
   };
 }
 
+/** Public listing columns; never select owner_id, which would identify the lister. */
+export const PROPERTY_COLUMNS =
+  "id, address, city, created_at, latitude, longitude, osm_id, osm_type, location_source";
+
 export type PropertyRow = {
   id: string;
-  owner_id: string;
   address: string;
   city: string;
   created_at: string;
@@ -125,7 +126,7 @@ export async function fetchPropertiesPage(
 
   const { data: properties, error: pErr } = await supabase
     .from("properties")
-    .select("*")
+    .select(PROPERTY_COLUMNS)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(from, to);
@@ -179,40 +180,4 @@ export async function fetchPropertiesSearchPage(
 
   const rows = (data ?? []) as SearchPropertiesRpcRow[];
   return rows.map(rowToPropertyListItem);
-}
-
-export async function userHasProperty(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<boolean> {
-  const { data, error } = await supabase
-    .from("properties")
-    .select("id")
-    .eq("owner_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    console.error(error);
-    return false;
-  }
-  return data != null;
-}
-
-/** Most recently created listing for this user, if any. */
-export async function propertyIdForOwner(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<string | null> {
-  const { data, error } = await supabase
-    .from("properties")
-    .select("id")
-    .eq("owner_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error || !data) return null;
-  return data.id as string;
 }
