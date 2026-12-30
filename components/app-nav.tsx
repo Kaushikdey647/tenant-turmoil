@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { ChevronLeftIcon, LogOutIcon } from "lucide-react";
+import { ChevronLeftIcon, LogOutIcon, SearchIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { avatarUrlFromUser, firstNameFromUser } from "@/lib/auth/display-name";
+import { loginHref } from "@/lib/auth/next-path";
+import { SEARCH_INPUT_ID, SEARCH_PATH } from "@/lib/search-path";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,10 +27,8 @@ type AppNavProps = {
 
 /** Parent screen for pages that sit below a tab; installed apps have no browser back button. */
 function backTarget(pathname: string): { href: string; label: string } | null {
-  if (pathname === "/login") return { href: "/", label: "Home" };
-  if (pathname.startsWith("/properties/"))
-    return { href: "/properties", label: "Browse" };
-  return null;
+  if (pathname === "/" || pathname === SEARCH_PATH) return null;
+  return { href: "/", label: "Home" };
 }
 
 export function AppNav({ user: serverUser }: AppNavProps) {
@@ -48,9 +48,35 @@ export function AppNav({ user: serverUser }: AppNavProps) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const back = backTarget(usePathname());
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const back = backTarget(pathname);
+  const query = searchParams.toString();
+  // On the login page itself, keep the destination it was opened with.
+  const logInHref = loginHref(
+    pathname === "/login"
+      ? searchParams.get("next")
+      : query
+        ? `${pathname}?${query}`
+        : pathname,
+  );
   const first = firstNameFromUser(user);
   const avatarUrl = avatarUrlFromUser(user);
+
+  /** Already on the search page: go to its search bar and keep the results. */
+  function onSearchClick(e: React.MouseEvent) {
+    if (pathname !== SEARCH_PATH) return;
+    e.preventDefault();
+    document.getElementById(SEARCH_INPUT_ID)?.focus();
+  }
+
+  const searchLink = (
+    <Button variant="ghost" size="icon" asChild>
+      <Link href={SEARCH_PATH} aria-label="Search" onClick={onSearchClick}>
+        <SearchIcon className="size-5" />
+      </Link>
+    </Button>
+  );
 
   function signOut() {
     window.location.assign("/auth/sign-out");
@@ -75,9 +101,11 @@ export function AppNav({ user: serverUser }: AppNavProps) {
           >
             Tenant Turmoil
           </Link>
+          <div className="absolute right-2 md:hidden">{searchLink}</div>
           <nav className="hidden items-center gap-2 md:flex">
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/properties">Browse</Link>
+            {searchLink}
+            <Button variant="ghost" asChild>
+              <Link href="/properties/new">Add a flat</Link>
             </Button>
             {user ? (
               <DropdownMenu>
@@ -113,7 +141,7 @@ export function AppNav({ user: serverUser }: AppNavProps) {
               </DropdownMenu>
             ) : (
               <Button variant="outline" asChild>
-                <Link href="/login">Log in</Link>
+                <Link href={logInHref}>Log in</Link>
               </Button>
             )}
           </nav>
@@ -122,6 +150,8 @@ export function AppNav({ user: serverUser }: AppNavProps) {
       <MobileTabBar
         signedIn={user !== null}
         firstName={first}
+        logInHref={logInHref}
+        onSearchClick={onSearchClick}
         onSignOut={signOut}
       />
     </>

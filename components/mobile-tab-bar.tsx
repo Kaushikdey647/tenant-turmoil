@@ -17,11 +17,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SEARCH_PATH } from "@/lib/search-path";
 import { cn } from "@/lib/utils";
 
 type Props = {
   signedIn: boolean;
   firstName: string;
+  logInHref: string;
+  onSearchClick: (e: React.MouseEvent) => void;
   onSignOut: () => void;
 };
 
@@ -29,16 +32,29 @@ const tabClass =
   "flex h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium text-muted-foreground outline-none transition-colors active:bg-muted focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 aria-[current=page]:text-primary [&_svg]:h-7 [&_svg]:w-12 [&_svg]:rounded-full [&_svg]:py-1 [&_svg]:transition-colors aria-[current=page]:[&_svg]:bg-primary aria-[current=page]:[&_svg]:text-primary-foreground";
 
 /** Phone-only bottom navigation; desktop uses the links in the header. */
-export function MobileTabBar({ signedIn, firstName, onSignOut }: Props) {
+export function MobileTabBar({
+  signedIn,
+  firstName,
+  logInHref,
+  onSearchClick,
+  onSignOut,
+}: Props) {
   const pathname = usePathname();
   const adding = pathname === "/properties/new";
+  const searching = pathname === SEARCH_PATH;
   const tabs = [
-    { href: "/", label: "Home", icon: HouseIcon, active: pathname === "/" },
     {
-      href: "/properties",
-      label: "Browse",
+      href: "/",
+      label: "Home",
+      icon: HouseIcon,
+      active: pathname !== "/login" && !searching && !adding,
+    },
+    {
+      href: SEARCH_PATH,
+      label: "Search",
       icon: SearchIcon,
-      active: pathname.startsWith("/properties") && !adding,
+      active: searching,
+      onClick: onSearchClick,
     },
     { href: "/properties/new", label: "Add", icon: CirclePlusIcon, active: adding },
   ];
@@ -49,10 +65,11 @@ export function MobileTabBar({ signedIn, firstName, onSignOut }: Props) {
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <div className="grid grid-cols-4">
-        {tabs.map(({ href, label, icon: Icon, active }) => (
+        {tabs.map(({ href, label, icon: Icon, active, onClick }) => (
           <Link
             key={href}
             href={href}
+            onClick={onClick}
             aria-current={active ? "page" : undefined}
             className={tabClass}
           >
@@ -79,7 +96,7 @@ export function MobileTabBar({ signedIn, firstName, onSignOut }: Props) {
           </DropdownMenu>
         ) : (
           <Link
-            href="/login"
+            href={logInHref}
             aria-current={pathname === "/login" ? "page" : undefined}
             className={tabClass}
           >

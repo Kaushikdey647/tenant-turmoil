@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
 import { AppNav } from "@/components/app-nav";
@@ -15,10 +15,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+/** Home page headline only. */
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  style: "italic",
+  axes: ["opsz"],
+});
+
 export const metadata: Metadata = {
   title: "Tenant Turmoil — Bengaluru renters",
   description:
-    "Log issues in your rented flat—leaks, power cuts, and more—and browse how other properties stack up across Bengaluru.",
+    "Know the flat before you pay the deposit. Reviews of Bengaluru flats from people who lived there.",
   appleWebApp: { capable: true, title: "Turmoil", statusBarStyle: "default" },
 };
 
@@ -47,7 +55,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
     >
       <body className="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pb-[calc(3.5rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] font-sans md:pb-0">
         <AppNav user={user} />

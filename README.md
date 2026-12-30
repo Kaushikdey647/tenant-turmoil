@@ -95,10 +95,10 @@ In the Supabase dashboard:
 1. **Authentication → Providers → Google**: enable and add Client ID / Secret from Google Cloud Console.
 2. **Authentication → URL configuration**: set **Site URL** (e.g. `http://localhost:3000` for dev).
 3. Add **Redirect URLs**, including:
-   - `http://localhost:3000/auth/callback`
-   - Your production URL, e.g. `https://your-domain.com/auth/callback`
+   - `http://localhost:3000/**`
+   - Your production URL, e.g. `https://your-domain.com/**`
 
-The app uses `signInWithOAuth` with `redirectTo` pointing at `/auth/callback`.
+The app uses `signInWithOAuth` with `redirectTo` pointing at `/auth/callback?next=<path>`, so people return to the page they were on. The `/**` matters: an entry without a wildcard does not match a URL with a query string.
 
 ### 5. Run the app
 

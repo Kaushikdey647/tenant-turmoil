@@ -10,7 +10,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import { RatingPicker } from "@/components/rating-picker";
+import {
+  focusRatingPicker,
+  RATING_REQUIRED,
+  RatingPicker,
+} from "@/components/rating-picker";
 import { MobileDisclosure } from "./mobile-disclosure";
 
 type Props = {
@@ -22,7 +26,8 @@ type Props = {
 export function AddNoteSection({ propertyId, isOwner = false }: Props) {
   const router = useRouter();
   const [body, setBody] = useState("");
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState<number | null>(null);
+  const [ratingError, setRatingError] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -31,9 +36,15 @@ export function AddNoteSection({ propertyId, isOwner = false }: Props) {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setRatingError(false);
 
     if (!body.trim()) {
       setError("Describe what happened.");
+      return;
+    }
+    if (rating === null) {
+      setRatingError(true);
+      focusRatingPicker("add-note-rating");
       return;
     }
 
@@ -63,7 +74,7 @@ export function AddNoteSection({ propertyId, isOwner = false }: Props) {
     progressRef.current = newNoteSaveProgress();
     setBody("");
     setFiles([]);
-    setRating(5);
+    setRating(null);
     setPending(false);
     router.refresh();
   }
@@ -90,7 +101,13 @@ export function AddNoteSection({ propertyId, isOwner = false }: Props) {
                 rows={4}
               />
             </div>
-            <RatingPicker label="Rating" value={rating} onChange={setRating} />
+            <RatingPicker
+              id="add-note-rating"
+              label="Rating"
+              value={rating}
+              onChange={setRating}
+              error={ratingError && rating === null ? RATING_REQUIRED : null}
+            />
             <div className="flex flex-col gap-2">
               <Label htmlFor="add-note-files">Photos</Label>
               <Input

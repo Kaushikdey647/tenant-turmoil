@@ -1,47 +1,52 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { PropertyListItem } from "@/lib/data/properties";
 import { PROPERTIES_PAGE_SIZE } from "@/lib/data/properties";
+import type { ResultsView } from "@/lib/results-view";
 import { PropertiesResultsMap } from "@/components/properties-results-map";
 import { PropertyCard } from "@/components/property-card";
 import { ViewToggle } from "@/components/view-toggle";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export type BrowseViewMode = "list" | "map";
-
 type Props = {
+  /** Search text; leave out to list every property. */
+  query?: string;
   initialItems: PropertyListItem[];
   initialHasMore: boolean;
-  initialView?: BrowseViewMode;
+  initialView: ResultsView;
+  emptyMessage: string;
 };
 
-export function PropertiesInfiniteList({
+/** Listings as a list and a map, loading more as the list scrolls. */
+export function PropertyResults({
+  query,
   initialItems,
   initialHasMore,
-  initialView = "list",
+  initialView,
+  emptyMessage,
 }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const [items, setItems] = useState(initialItems);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
-  const [view, setView] = useState<BrowseViewMode>(initialView);
+  const [view, setView] = useState<ResultsView>(initialView);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const setViewAndUrl = useCallback(
-    (next: BrowseViewMode) => {
+    (next: ResultsView) => {
       setView(next);
-      const params = new URLSearchParams();
-      if (next === "map") {
-        params.set("view", "map");
-      }
+      const params = new URLSearchParams(window.location.search);
+      if (next === "map") params.set("view", "map");
+      else params.delete("view");
       const qs = params.toString();
-      router.replace(qs ? `/properties?${qs}` : "/properties", { scroll: false });
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
-    [router],
+    [pathname, router],
   );
 
   const loadMore = useCallback(async () => {
@@ -49,7 +54,11 @@ export function PropertiesInfiniteList({
     setLoading(true);
     const nextPage = page + 1;
     try {
-      const res = await fetch(`/api/properties?page=${nextPage}`);
+      const res = await fetch(
+        query
+          ? `/api/properties/search?q=${encodeURIComponent(query)}&page=${nextPage}`
+          : `/api/properties?page=${nextPage}`,
+      );
       if (!res.ok) throw new Error("load failed");
       const data = (await res.json()) as {
         items: PropertyListItem[];
@@ -63,7 +72,7 @@ export function PropertiesInfiniteList({
     } finally {
       setLoading(false);
     }
-  }, [hasMore, loading, page]);
+  }, [hasMore, loading, page, query]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -85,9 +94,7 @@ export function PropertiesInfiniteList({
 
   if (items.length === 0) {
     return (
-      <p className="text-center text-muted-foreground">
-        No properties yet. Be the first to list yours.
-      </p>
+      <p className="py-10 text-center text-muted-foreground">{emptyMessage}</p>
     );
   }
 

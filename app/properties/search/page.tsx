@@ -4,63 +4,53 @@ import {
   fetchPropertiesSearchPage,
   normalizePropertySearchQuery,
 } from "@/lib/data/properties";
-import { PropertySearchForm } from "@/components/property-search-form";
-import {
-  PropertySearchResults,
-  type ResultsViewMode,
-} from "./property-search-results";
+import { parseResultsView } from "@/lib/results-view";
+import { PropertyResults } from "@/components/property-results";
+import { PropertySearch } from "./property-search";
 
 type Props = {
-  searchParams: Promise<{ q?: string; view?: string }>;
+  searchParams: Promise<{ q?: string | string[]; view?: string | string[] }>;
 };
 
-function parseView(raw: string | undefined): ResultsViewMode {
-  return raw === "map" ? "map" : "list";
-}
-
 export default async function PropertySearchPage({ searchParams }: Props) {
-  const sp = await searchParams;
-  const rawQ = typeof sp.q === "string" ? sp.q : "";
-  const normalized = normalizePropertySearchQuery(rawQ);
-  const initialView = parseView(sp.view);
+  const { q, view } = await searchParams;
+  const rawQuery = typeof q === "string" ? q.trim() : "";
+  const query = normalizePropertySearchQuery(rawQuery);
 
-  if (!normalized) {
-    return (
-      <div className="flex flex-1 flex-col bg-background px-4 py-5 md:py-10">
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Search properties</h1>
-            <p className="text-muted-foreground">
-              Enter at least two characters to search addresses and areas across Bengaluru.
-            </p>
-          </div>
-          <PropertySearchForm defaultQuery={rawQ.trim()} idPrefix="search-page" />
-        </div>
-      </div>
-    );
+  const items = query
+    ? await fetchPropertiesSearchPage(await createClient(), query, 0)
+    : [];
+  const hasMore = items.length === PROPERTIES_PAGE_SIZE;
+
+  let status = "";
+  if (query) {
+    status =
+      items.length === 0
+        ? `No flats match “${query}”.`
+        : `${items.length}${hasMore ? " or more" : ""} ${items.length === 1 ? "result" : "results"}`;
   }
 
-  const supabase = await createClient();
-  const initialItems = await fetchPropertiesSearchPage(supabase, rawQ, 0);
-  const initialHasMore = initialItems.length === PROPERTIES_PAGE_SIZE;
-
   return (
-    <div className="flex flex-1 flex-col bg-background px-4 py-5 md:py-10">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 md:gap-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Search results</h1>
-          <p className="hidden text-muted-foreground md:block">
-            Full-text search over listings; switch to map to see pinned places and ratings.
-          </p>
-        </div>
-        <PropertySearchResults
-          initialQuery={rawQ.trim()}
-          normalizedQuery={normalized}
-          initialItems={initialItems}
-          initialHasMore={initialHasMore}
-          initialView={initialView}
-        />
+    <main className="flex flex-1 flex-col bg-background px-4 pb-5 md:py-10">
+      <div className="mx-auto flex w-full max-w-5xl flex-col">
+        <h1 className="sr-only">Search flats</h1>
+        <PropertySearch initialQuery={rawQuery} status={status}>
+          {query ? (
+            <PropertyResults
+              key={query}
+              query={query}
+              initialItems={items}
+              initialHasMore={hasMore}
+              initialView={parseResultsView(view)}
+              emptyMessage={status}
+            />
+          ) : (
+            <p className="py-10 text-center text-muted-foreground">
+              Type a street, building or area in Bengaluru.
+            </p>
+          )}
+        </PropertySearch>
       </div>
-    </div>
+    </main>
   );
 }
