@@ -113,7 +113,7 @@ export default async function PropertyDetailPage({ params }: Props) {
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 md:gap-8">
         <div className="flex flex-col gap-2">
           <Button variant="ghost" size="sm" className="hidden w-fit px-0 md:inline-flex" asChild>
-            <Link href="/properties">← All properties</Link>
+            <Link href="/">← All properties</Link>
           </Button>
           <h1 className="text-2xl font-semibold tracking-tight leading-snug md:text-3xl">
             {row.address}

@@ -13,6 +13,10 @@ function supabaseUrl(): URL | undefined {
 const url = supabaseUrl();
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    // The browse page became the home page.
+    return [{ source: "/properties", destination: "/", permanent: false }];
+  },
   images: url
     ? {
         remotePatterns: [

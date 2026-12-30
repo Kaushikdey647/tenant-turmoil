@@ -1,26 +1,33 @@
-import Link from "next/link";
-import { PropertySearchForm } from "@/components/property-search-form";
-import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/server";
+import {
+  PROPERTIES_PAGE_SIZE,
+  fetchPropertiesPage,
+} from "@/lib/data/properties";
+import { parseResultsView } from "@/lib/results-view";
+import { PropertyResults } from "@/components/property-results";
 
-export default function Home() {
+type Props = {
+  searchParams: Promise<{ view?: string | string[] }>;
+};
+
+export default async function Home({ searchParams }: Props) {
+  const { view } = await searchParams;
+  const supabase = await createClient();
+  const items = await fetchPropertiesPage(supabase, 0);
+
   return (
-    <div className="flex flex-1 flex-col bg-background">
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 md:py-16">
-        <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-balance text-foreground md:text-5xl">
+    <main className="flex flex-1 flex-col bg-background px-4 py-5 md:py-12">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 md:gap-10">
+        <h1 className="max-w-3xl font-display text-4xl leading-[1.1] tracking-tight text-balance italic md:text-6xl">
           Know the flat before you pay the deposit
         </h1>
-        <div className="flex max-w-2xl flex-col gap-4">
-          <PropertySearchForm idPrefix="home-search" />
-          <div className="flex flex-col gap-2 md:flex-row md:gap-3">
-            <Button asChild variant="outline" size="lg">
-              <Link href="/properties">Browse</Link>
-            </Button>
-            <Button asChild variant="outline" size="lg">
-              <Link href="/properties/new">Lived somewhere? Review it</Link>
-            </Button>
-          </div>
-        </div>
-      </main>
-    </div>
+        <PropertyResults
+          initialItems={items}
+          initialHasMore={items.length === PROPERTIES_PAGE_SIZE}
+          initialView={parseResultsView(view)}
+          emptyMessage="No properties yet. Be the first to list yours."
+        />
+      </div>
+    </main>
   );
 }

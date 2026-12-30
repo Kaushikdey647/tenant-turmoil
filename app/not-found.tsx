@@ -9,7 +9,7 @@ export default function NotFound() {
         This listing may have been removed, or the link is wrong.
       </p>
       <Button size="lg" asChild>
-        <Link href="/properties">Browse properties</Link>
+        <Link href="/">Browse properties</Link>
       </Button>
     </div>
   );
