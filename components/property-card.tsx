@@ -18,7 +18,7 @@ export function PropertyCard({ property }: { property: PropertyListItem }) {
           {property.address}
         </span>
         <span className="text-xs text-muted-foreground">
-          {count === 0 ? "No notes yet" : `${count} ${count === 1 ? "note" : "notes"}`}
+          {count === 0 ? "No reviews yet" : `${count} ${count === 1 ? "review" : "reviews"}`}
         </span>
       </span>
       {rated ? (

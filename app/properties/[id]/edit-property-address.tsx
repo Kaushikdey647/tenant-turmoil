@@ -47,7 +47,7 @@ export function EditPropertyAddressSection({
       return;
     }
     if (updated.length === 0) {
-      setError("This address is locked because other people have added notes.");
+      setError("This address is locked because other people have added reviews.");
       return;
     }
     router.refresh();

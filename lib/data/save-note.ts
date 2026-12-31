@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ReviewImage } from "@/lib/data/review";
 
 function extFromFile(file: File): string {
   const name = file.name.toLowerCase();
@@ -17,16 +18,27 @@ function extFromFile(file: File): string {
 
 /** What has already been saved, so retrying after a failure never duplicates it. */
 export type NoteSaveProgress = {
+  /** Set from the start when editing a published review. */
   noteId?: string;
+  /** Whether the latest text and rating reached the database. */
+  textSaved: boolean;
   savedFiles: Set<File>;
 };
 
-export function newNoteSaveProgress(): NoteSaveProgress {
-  return { savedFiles: new Set() };
+export function newNoteSaveProgress(noteId?: string): NoteSaveProgress {
+  return { noteId, textSaved: false, savedFiles: new Set() };
 }
 
+export type NoteSaveError = {
+  message: string;
+  /** The database refused a second review of this flat by the same person. */
+  alreadyReviewed?: boolean;
+};
+
+const UNIQUE_VIOLATION = "23505";
+
 /**
- * Saves a note and its images. Returns an error message, or null on success.
+ * Saves a review and its images. Returns an error, or null on success.
  * Call again with the same `progress` to resume after a failure.
  */
 export async function saveNoteWithImages(
@@ -34,34 +46,76 @@ export async function saveNoteWithImages(
   note: {
     propertyId: string;
     userId: string;
-    body: string;
+    good: string;
+    bad: string;
+    /** Older free text; leave out to keep it as it is. */
+    body?: string;
     rating: number;
     files: File[];
+    /** Published photos to delete. */
+    removedImages?: ReviewImage[];
+    /** Position of the first new photo, after any published ones. */
+    firstSortOrder?: number;
   },
   progress: NoteSaveProgress,
-): Promise<string | null> {
-  const body = note.body.trim();
+): Promise<NoteSaveError | null> {
+  const fields = {
+    good: note.good.trim(),
+    bad: note.bad.trim(),
+    rating: note.rating,
+    ...(note.body === undefined ? {} : { body: note.body.trim() }),
+  };
+  progress.textSaved = false;
 
   if (progress.noteId) {
-    // The text or rating may have been edited since the failed attempt.
-    const { error } = await supabase
+    // Also covers text or rating edited since a failed attempt.
+    const { data, error } = await supabase
       .from("property_notes")
-      .update({ body, rating: note.rating })
-      .eq("id", progress.noteId);
-    if (error) return error.message;
+      .update(fields)
+      .eq("id", progress.noteId)
+      .select("id");
+    if (error) return { message: error.message };
+    if (data.length === 0) {
+      return { message: "This review can no longer be edited. Reload the page." };
+    }
   } else {
     const { data, error } = await supabase
       .from("property_notes")
       .insert({
         property_id: note.propertyId,
         author_id: note.userId,
-        body,
-        rating: note.rating,
+        ...fields,
       })
       .select("id")
       .single();
-    if (error || !data) return error?.message ?? "Could not save note.";
+    if (error?.code === UNIQUE_VIOLATION) {
+      return {
+        message: "You have already reviewed this flat.",
+        alreadyReviewed: true,
+      };
+    }
+    if (error || !data) {
+      return { message: error?.message ?? "Could not save your review." };
+    }
     progress.noteId = data.id as string;
+  }
+  progress.textSaved = true;
+
+  const removed = note.removedImages ?? [];
+  if (removed.length > 0) {
+    const { error } = await supabase
+      .from("note_images")
+      .delete()
+      .in(
+        "id",
+        removed.map((image) => image.id),
+      );
+    if (error) return { message: `Could not remove photos: ${error.message}` };
+    // The photo is already off the page; a leftover file is not worth failing for.
+    const { error: storageError } = await supabase.storage
+      .from("note-images")
+      .remove(removed.map((image) => image.storage_path));
+    if (storageError) console.error("note-images remove:", storageError);
   }
 
   for (const [i, file] of note.files.entries()) {
@@ -71,16 +125,16 @@ export async function saveNoteWithImages(
     const { error: uploadError } = await supabase.storage
       .from("note-images")
       .upload(path, file, { upsert: false });
-    if (uploadError) return `${file.name}: ${uploadError.message}`;
+    if (uploadError) return { message: `${file.name}: ${uploadError.message}` };
 
     const { error: rowError } = await supabase.from("note_images").insert({
       note_id: progress.noteId,
       storage_path: path,
-      sort_order: i,
+      sort_order: (note.firstSortOrder ?? 0) + i,
     });
     if (rowError) {
       await supabase.storage.from("note-images").remove([path]);
-      return `${file.name}: ${rowError.message}`;
+      return { message: `${file.name}: ${rowError.message}` };
     }
     progress.savedFiles.add(file);
   }

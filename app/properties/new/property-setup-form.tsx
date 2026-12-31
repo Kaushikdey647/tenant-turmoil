@@ -1,84 +1,47 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { hasReviewText, type ReviewDraft } from "@/lib/data/review";
+import { newNoteSaveProgress, saveNoteWithImages } from "@/lib/data/save-note";
+import { saveNoteDraft } from "@/lib/note-draft";
 import {
-  newNoteSaveProgress,
-  saveNoteWithImages,
-  type NoteSaveProgress,
-} from "@/lib/data/save-note";
+  findReviewProblem,
+  focusReviewProblem,
+  ReviewFields,
+  type ReviewProblem,
+} from "@/components/review-fields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { AddressTypeahead } from "@/components/address-typeahead";
 import type { PlaceSuggestion } from "@/lib/places/types";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  focusRatingPicker,
-  RATING_REQUIRED,
-  RatingPicker,
-} from "@/components/rating-picker";
 import { Separator } from "@/components/ui/separator";
 
-type DraftNote = {
-  id: string;
-  body: string;
-  /** Null until the person chooses. */
-  rating: number | null;
-  files: File[];
-  progress: NoteSaveProgress;
-};
-
-function newDraftNote(): DraftNote {
-  return {
-    id: crypto.randomUUID(),
-    body: "",
-    rating: null,
-    files: [],
-    progress: newNoteSaveProgress(),
-  };
-}
-
-function noteNeedsSave(n: DraftNote): boolean {
-  return n.body.trim().length > 0 || n.files.length > 0;
-}
-
-function isRated(n: DraftNote): n is DraftNote & { rating: number } {
-  return n.rating !== null;
-}
+const FIELDS_ID = "review";
 
 export function PropertySetupForm() {
   const router = useRouter();
   const [address, setAddress] = useState("");
   const [selectedPlace, setSelectedPlace] = useState<PlaceSuggestion | null>(null);
-  const [notes, setNotes] = useState<DraftNote[]>([newDraftNote()]);
+  const [review, setReview] = useState<ReviewDraft>({
+    good: "",
+    bad: "",
+    rating: null,
+  });
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [showRatingErrors, setShowRatingErrors] = useState(false);
+  const [problem, setProblem] = useState<ReviewProblem | null>(null);
   const [pending, setPending] = useState(false);
   /** Set once the listing exists, so a retry resumes instead of listing it twice. */
   const [savedPropertyId, setSavedPropertyId] = useState<string | null>(null);
-
-  function updateNote(id: string, patch: Partial<DraftNote>) {
-    setNotes((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, ...patch } : n)),
-    );
-  }
-
-  function addNoteBlock() {
-    setNotes((prev) => [...prev, newDraftNote()]);
-  }
-
-  function removeNoteBlock(id: string) {
-    setNotes((prev) => (prev.length <= 1 ? prev : prev.filter((n) => n.id !== id)));
-  }
+  const progressRef = useRef(newNoteSaveProgress());
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setShowRatingErrors(false);
+    setProblem(null);
 
     const trimmedAddress = address.trim();
     if (!trimmedAddress) {
@@ -90,19 +53,13 @@ export function PropertySetupForm() {
       return;
     }
 
-    const started = notes.filter(noteNeedsSave);
-    const unrated = started.find((n) => !isRated(n));
-    if (unrated) {
-      setShowRatingErrors(true);
-      focusRatingPicker(`rating-${unrated.id}`);
+    // The review is optional, but once started it has to be complete.
+    const hasReview = hasReviewText(review) || files.length > 0;
+    const found = hasReview ? findReviewProblem(review) : null;
+    if (found) {
+      setProblem(found);
+      focusReviewProblem(FIELDS_ID, found);
       return;
-    }
-    const toSave = started.filter(isRated);
-    for (const n of toSave) {
-      if (!n.body.trim()) {
-        setError("Add text for each note that has photos.");
-        return;
-      }
     }
 
     setPending(true);
@@ -143,15 +100,18 @@ export function PropertySetupForm() {
       setSavedPropertyId(propertyId);
     }
 
-    for (const n of toSave) {
+    if (hasReview && review.rating !== null) {
       const saveError = await saveNoteWithImages(
         supabase,
-        { propertyId, userId: user.id, body: n.body, rating: n.rating, files: n.files },
-        n.progress,
+        { propertyId, userId: user.id, ...review, rating: review.rating, files },
+        progressRef.current,
       );
-      if (saveError) {
+      if (saveError?.alreadyReviewed) {
+        // An earlier attempt did save. The property page compares the two.
+        saveNoteDraft(propertyId, review);
+      } else if (saveError) {
         setPending(false);
-        setError(`Your listing is saved, but a note is not: ${saveError}`);
+        setError(`Your listing is saved, but your review is not: ${saveError.message}`);
         return;
       }
     }
@@ -185,79 +145,20 @@ export function PropertySetupForm() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">Turmoil notes</h2>
-          <p className="text-sm text-muted-foreground">
-            Add one or more notes: what went wrong, how you rated the place for
-            that issue, and optional photos.
-          </p>
-        </div>
-
-        {notes.map((n, index) => (
-          <Card key={n.id}>
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle className="text-base">Note {index + 1}</CardTitle>
-              {notes.length > 1 && !savedPropertyId ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => removeNoteBlock(n.id)}
-                >
-                  Remove
-                </Button>
-              ) : null}
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={`body-${n.id}`}>What happened?</Label>
-                <Textarea
-                  id={`body-${n.id}`}
-                  value={n.body}
-                  onChange={(e) => updateNote(n.id, { body: e.target.value })}
-                  placeholder="Leak in the monsoon, daily power cuts, …"
-                  rows={4}
-                />
-              </div>
-              <RatingPicker
-                id={`rating-${n.id}`}
-                label="Rating for this note"
-                value={n.rating}
-                onChange={(rating) => updateNote(n.id, { rating })}
-                error={
-                  showRatingErrors && noteNeedsSave(n) && !isRated(n)
-                    ? RATING_REQUIRED
-                    : null
-                }
-              />
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={`files-${n.id}`}>Photos</Label>
-                <Input
-                  id={`files-${n.id}`}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  multiple
-                  onChange={(e) => {
-                    const list = e.target.files;
-                    const files = list ? Array.from(list) : [];
-                    updateNote(n.id, { files });
-                  }}
-                />
-                {n.files.length > 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    {n.files.length} file(s) selected
-                  </p>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-
-        <Button type="button" variant="outline" onClick={addNoteBlock}>
-          Add another note
-        </Button>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Your review (optional)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ReviewFields
+            id={FIELDS_ID}
+            value={review}
+            onChange={setReview}
+            problem={problem}
+            photos={{ files, onFilesChange: setFiles }}
+          />
+        </CardContent>
+      </Card>
 
       {error ? (
         <p className="text-sm text-destructive" role="alert">

@@ -6,31 +6,19 @@ import {
   type PropertyRatingStatsRow,
   type PropertyRow,
 } from "@/lib/data/properties";
+import { REVIEW_COLUMNS, type Review } from "@/lib/data/review";
 import { publicNoteImageUrl } from "@/lib/storage/note-image-url";
 import { formatNoteDate } from "@/lib/format-date";
 import { ImageCarousel } from "@/components/image-carousel";
+import { ReviewText } from "@/components/review-text";
 import { RatingBreakdown } from "./rating-breakdown";
-import { AddNoteSection } from "./add-note-section";
+import { ReviewSection } from "./review-section";
 import { EditPropertyAddressSection } from "./edit-property-address";
 import { StarIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-
-type NoteImageRow = {
-  id: string;
-  storage_path: string;
-  sort_order: number;
-};
-
-type NoteRow = {
-  id: string;
-  body: string;
-  rating: number;
-  created_at: string;
-  note_images: NoteImageRow[] | null;
-};
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -60,25 +48,35 @@ export default async function PropertyDetailPage({ params }: Props) {
 
   const stats = statsRaw as PropertyRatingStatsRow | null;
 
-  const { data: notesRaw } = await supabase
-    .from("property_notes")
-    .select(
-      `
-      id,
-      body,
-      rating,
-      created_at,
-      note_images (
-        id,
-        storage_path,
-        sort_order
-      )
-    `,
-    )
-    .eq("property_id", id)
-    .order("created_at", { ascending: false });
+  const [
+    { data: notesRaw, error: notesError },
+    { data: earlierRaw, error: earlierError },
+    { data: myReviewId, error: myReviewError },
+  ] = await Promise.all([
+    supabase
+      .from("property_notes")
+      .select(REVIEW_COLUMNS)
+      .eq("property_id", id)
+      .order("created_at", { ascending: false }),
+    supabase.rpc("earlier_notes", { p_property_id: id }),
+    supabase.rpc("my_review_id", { p_property_id: id }),
+  ]);
+  if (notesError) console.error("property_notes:", notesError);
+  if (earlierError) console.error("earlier_notes:", earlierError);
+  if (myReviewError) console.error("my_review_id:", myReviewError);
 
-  const notes = (notesRaw ?? []) as NoteRow[];
+  const notes = ((notesRaw ?? []) as Review[]).map((n) => ({
+    ...n,
+    note_images: [...n.note_images].sort((a, b) => a.sort_order - b.sort_order),
+  }));
+  const reviews = notes.filter((n) => n.is_current);
+  const reviewIdByNote = new Map(
+    ((earlierRaw ?? []) as { note_id: string; review_id: string }[]).map((e) => [
+      e.note_id,
+      e.review_id,
+    ]),
+  );
+  const myReview = reviews.find((n) => n.id === myReviewId) ?? null;
 
   const {
     data: { user },
@@ -88,24 +86,16 @@ export default async function PropertyDetailPage({ params }: Props) {
     .rpc("property_access", { p_property_id: id })
     .maybeSingle();
   if (accessError) console.error("property_access:", accessError);
-  const access = accessRaw as { is_owner: boolean; can_edit: boolean } | null;
-  const isOwner = access?.is_owner ?? false;
+  const access = accessRaw as { can_edit: boolean } | null;
   const canEdit = access?.can_edit ?? false;
 
-  const sortedNotes = notes.map((n) => ({
-    ...n,
-    note_images: [...(n.note_images ?? [])].sort(
-      (a, b) => a.sort_order - b.sort_order,
-    ),
-  }));
-
-  const heroUrls = sortedNotes.flatMap((n) =>
+  const heroUrls = notes.flatMap((n) =>
     n.note_images.map((img) => publicNoteImageUrl(img.storage_path)),
   );
 
   const avgLabel =
     stats?.avg_rating != null && stats.note_count > 0
-      ? `${Number(stats.avg_rating).toFixed(1)} average (${stats.note_count} ${stats.note_count === 1 ? "note" : "notes"})`
+      ? `${Number(stats.avg_rating).toFixed(1)} average (${stats.note_count} ${stats.note_count === 1 ? "review" : "reviews"})`
       : "No ratings yet";
 
   return (
@@ -127,7 +117,9 @@ export default async function PropertyDetailPage({ params }: Props) {
           </Badge>
         </div>
 
-        {user ? null : <AddNoteSection propertyId={row.id} signedIn={false} />}
+        {user ? null : (
+          <ReviewSection propertyId={row.id} signedIn={false} review={null} />
+        )}
 
         {heroUrls.length > 0 ? (
           <section className="flex flex-col gap-2">
@@ -150,44 +142,30 @@ export default async function PropertyDetailPage({ params }: Props) {
         ) : null}
 
         {user ? (
-          <AddNoteSection propertyId={row.id} signedIn isOwner={isOwner} />
+          <ReviewSection propertyId={row.id} signedIn review={myReview} />
         ) : null}
 
         <Separator />
 
         <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">Notes</h2>
-          {sortedNotes.length === 0 ? (
-            <p className="text-muted-foreground">No notes yet.</p>
+          <h2 className="text-lg font-semibold">Reviews</h2>
+          {reviews.length === 0 ? (
+            <p className="text-muted-foreground">No reviews yet.</p>
           ) : (
             <div className="flex flex-col gap-3 md:gap-6">
-              {sortedNotes.map((n) => {
-                const urls = n.note_images.map((img) =>
-                  publicNoteImageUrl(img.storage_path),
+              {reviews.map((review) => {
+                const earlier = notes.filter(
+                  (n) => reviewIdByNote.get(n.id) === review.id,
                 );
                 return (
-                  <Card key={n.id}>
-                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-                      <CardTitle className="flex items-center gap-1.5 text-base font-medium">
-                        <StarIcon aria-hidden className="size-4 fill-star text-star" />
-                        {n.rating} / 5
-                      </CardTitle>
-                      <span className="text-xs text-muted-foreground">
-                        {formatNoteDate(n.created_at)}
-                      </span>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
-                      <p className="whitespace-pre-wrap text-sm leading-relaxed">
-                        {n.body}
-                      </p>
-                      {urls.length > 0 ? (
-                        <ImageCarousel
-                          urls={urls}
-                          alt={`Note images for ${row.address}`}
-                        />
-                      ) : null}
-                    </CardContent>
-                  </Card>
+                  <div key={review.id} className="flex flex-col gap-3">
+                    <ReviewCard review={review} address={row.address} />
+                    {earlier.map((note) => (
+                      <div key={note.id} className="ml-4 md:ml-8">
+                        <ReviewCard review={note} address={row.address} />
+                      </div>
+                    ))}
+                  </div>
                 );
               })}
             </div>
@@ -195,5 +173,37 @@ export default async function PropertyDetailPage({ params }: Props) {
         </section>
       </div>
     </div>
+  );
+}
+
+function ReviewCard({ review, address }: { review: Review; address: string }) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle className="flex items-center gap-1.5 text-base font-medium">
+          <StarIcon aria-hidden className="size-4 fill-star text-star" />
+          {review.rating} / 5
+          {review.is_current ? null : (
+            <Badge variant="outline" className="ml-1">
+              Earlier note
+            </Badge>
+          )}
+        </CardTitle>
+        <span className="text-xs text-muted-foreground">
+          {formatNoteDate(review.created_at)}
+        </span>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <ReviewText good={review.good} bad={review.bad} body={review.body} />
+        {review.note_images.length > 0 ? (
+          <ImageCarousel
+            urls={review.note_images.map((img) =>
+              publicNoteImageUrl(img.storage_path),
+            )}
+            alt={`Review photos for ${address}`}
+          />
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }
