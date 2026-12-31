@@ -6,9 +6,9 @@ A web app for **renters in Bengaluru** to record what goes wrong in a flat—lea
 
 ## Purpose
 
-- **Document turmoil**: Signed-in users can list **one or more properties** (addresses in Bengaluru) and add **notes** to any listing. Each note has text, a **1–5 rating**, and optional **images**.
-- **Learn from others**: Anyone can **browse** properties and open a **property page** with an aggregate rating, a star breakdown, and every note (with image carousels).
-- **Trust boundaries**: Any signed-in user can add a note to any listing, and only the author can change it. Owners cannot delete or re-address a listing once other people have added notes. All of this is enforced in Postgres with RLS.
+- **Document turmoil**: Signed-in users can list **one or more properties** (addresses in Bengaluru) and **review** any listing, once per flat. Each review says what was **good**, what was **bad** or both, with a **1–5 rating** and optional **images**, and its author can edit it later.
+- **Learn from others**: Anyone can **browse** properties and open a **property page** with an aggregate rating, a star breakdown, and every review (with image carousels). People who wrote several notes on a flat before reviews were limited to one have their newest note counted, with the rest shown below it as earlier notes.
+- **Trust boundaries**: Any signed-in user can review any listing, and only the author can change their review. Owners cannot delete or re-address a listing once other people have reviewed it. All of this is enforced in Postgres with RLS.
 
 The product goal is simple: make rental pain visible so the next tenant goes in with eyes open.
 

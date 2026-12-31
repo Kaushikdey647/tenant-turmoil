@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/** On phones, keeps a form behind a button so the notes stay near the top. */
+/** On phones, keeps a form behind a button so the reviews stay near the top. */
 export function FormDisclosure({
   label,
   variant = "default",

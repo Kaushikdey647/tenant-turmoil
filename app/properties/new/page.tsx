@@ -21,8 +21,8 @@ export default async function NewPropertyPage() {
             Add your property
           </h1>
           <p className="text-sm text-muted-foreground md:text-base">
-            List where you rent in Bengaluru and document the turmoil with notes
-            and photos.
+            List where you rent in Bengaluru and tell the next tenant what it is
+            really like.
           </p>
         </div>
         <PropertySetupForm />

@@ -37,7 +37,7 @@ export default async function LoginPage({ searchParams }: Props) {
         <CardHeader>
           <CardTitle>Log in</CardTitle>
           <CardDescription>
-            Continue with Google to list your flat and add notes.
+            Continue with Google to list your flat and add reviews.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

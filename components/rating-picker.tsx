@@ -81,7 +81,7 @@ export function RatingPicker({
           aria-required
           aria-invalid={error ? true : undefined}
           // Sideways slides pick a rating; up and down still scrolls the page.
-          className="-mx-0.5 flex cursor-pointer touch-pan-y select-none"
+          className="-mx-0.5 flex w-fit cursor-pointer touch-pan-y select-none"
           onPointerDown={(e) => {
             if (!e.isPrimary || e.button !== 0) return;
             slidingRef.current = true;
@@ -163,9 +163,10 @@ export function RatingPicker({
         </div>
         <p
           id={`${id}-scale`}
-          className="flex justify-between text-xs text-muted-foreground"
+          className="flex justify-between gap-3 text-xs text-muted-foreground"
         >
-          <span>1 = avoid</span> <span>5 = great</span>
+          <span>1 = never</span> <span>3 = maybe</span>{" "}
+          <span>5 = definitely</span>
         </p>
       </div>
       {error ? (

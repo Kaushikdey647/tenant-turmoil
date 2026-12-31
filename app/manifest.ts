@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Tenant Turmoil",
     short_name: "Turmoil",
-    description: "Notes and ratings on rented flats across Bengaluru.",
+    description: "Reviews and ratings of rented flats across Bengaluru.",
     start_url: "/",
     scope: "/",
     display: "standalone",
