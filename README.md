@@ -75,6 +75,13 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<your-publishable-anon-key>
 
 Use the **Project URL** and **publishable (anon) key** from the Supabase dashboard (**Project Settings → API**). Never commit `.env.local` or put the **service_role** key in any `NEXT_PUBLIC_*` variable.
 
+Maps use OpenStreetMap's free tile servers by default. To use a hosted provider, set both of these and redeploy:
+
+```bash
+NEXT_PUBLIC_MAP_TILE_URL=https://<provider>/{z}/{x}/{y}.png
+NEXT_PUBLIC_MAP_ATTRIBUTION=<credit line the provider requires>
+```
+
 ### 3. Database and storage
 
 SQL lives in `supabase/migrations/`. Apply all of it with the Supabase CLI (v3):

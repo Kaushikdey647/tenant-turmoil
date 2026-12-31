@@ -7,6 +7,7 @@ import "leaflet/dist/leaflet.css";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MAP_ATTRIBUTION, MAP_TILE_URL } from "@/lib/map-tiles";
 import { BENGALURU_BBOX, bengaluruBboxCenter, isInBengaluruBbox } from "@/lib/places/photon";
 import type { PlaceSuggestionMapPin } from "@/lib/places/types";
 
@@ -103,8 +104,8 @@ export function AddressMapPicker({ open, onOpenChange, onConfirm }: Props) {
         maxBoundsViscosity: 1,
       });
 
-      Leaflet.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
+      Leaflet.tileLayer(MAP_TILE_URL, {
+        attribution: MAP_ATTRIBUTION,
       }).addTo(map);
 
       const icon = Leaflet.divIcon({

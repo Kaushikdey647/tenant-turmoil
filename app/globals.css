@@ -166,8 +166,9 @@
 }
 
 .properties-results-map {
-  /* Fill what is left between the header, headline, toggle and tab bar. */
-  height: max(20rem, calc(100dvh - 19.75rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  /* Fill what is left between the header, headline, toggle and tab bar. The
+     minimum stays small so the map credit clears the tab bar on short phones. */
+  height: max(15rem, calc(100dvh - 19.75rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
 }
 
 @media (min-width: 1024px) {

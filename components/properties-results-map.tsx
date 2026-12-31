@@ -10,6 +10,7 @@ import {
   isInBengaluruBbox,
 } from "@/lib/places/photon";
 import { escapeHtml } from "@/lib/html-escape";
+import { MAP_ATTRIBUTION, MAP_TILE_URL } from "@/lib/map-tiles";
 
 type Props = {
   items: PropertyListItem[];
@@ -41,18 +42,22 @@ export function PropertiesResultsMap({ items, className }: Props) {
     if (!el) return;
 
     let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
 
+    // Leaflet measures its container once, so a map created while the list tab
+    // hides it would load a single tile. Wait until it is visible instead.
     void import("leaflet").then((Leaflet) => {
       if (cancelled) return;
-
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
-      }
-      markersRef.current.forEach((m) => {
-        m.remove();
+      resizeObserver = new ResizeObserver(() => {
+        if (el.clientWidth === 0 || el.clientHeight === 0) return;
+        if (mapRef.current) mapRef.current.invalidateSize();
+        else createMap(Leaflet);
       });
-      markersRef.current = [];
+      resizeObserver.observe(el);
+    });
+
+    function createMap(Leaflet: typeof import("leaflet")) {
+      if (!el) return;
 
       const center = bengaluruBboxCenter();
       const map = Leaflet.map(el, {
@@ -65,8 +70,8 @@ export function PropertiesResultsMap({ items, className }: Props) {
         maxBoundsViscosity: 1,
       });
 
-      Leaflet.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
+      Leaflet.tileLayer(MAP_TILE_URL, {
+        attribution: MAP_ATTRIBUTION,
       }).addTo(map);
 
       mapRef.current = map;
@@ -109,10 +114,11 @@ export function PropertiesResultsMap({ items, className }: Props) {
       } else {
         map.setView([center.lat, center.lon], 12);
       }
-    });
+    }
 
     return () => {
       cancelled = true;
+      resizeObserver?.disconnect();
       markersRef.current.forEach((m) => {
         m.remove();
       });
