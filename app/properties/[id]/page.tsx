@@ -127,6 +127,8 @@ export default async function PropertyDetailPage({ params }: Props) {
           </Badge>
         </div>
 
+        {user ? null : <AddNoteSection propertyId={row.id} signedIn={false} />}
+
         {heroUrls.length > 0 ? (
           <section className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">Photos</h2>
@@ -147,7 +149,9 @@ export default async function PropertyDetailPage({ params }: Props) {
           />
         ) : null}
 
-        {user ? <AddNoteSection propertyId={row.id} isOwner={isOwner} /> : null}
+        {user ? (
+          <AddNoteSection propertyId={row.id} signedIn isOwner={isOwner} />
+        ) : null}
 
         <Separator />
 

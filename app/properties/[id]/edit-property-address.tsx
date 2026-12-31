@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import { MobileDisclosure } from "./mobile-disclosure";
+import { FormDisclosure } from "./form-disclosure";
 
 type Props = {
   propertyId: string;
@@ -54,7 +54,7 @@ export function EditPropertyAddressSection({
   }
 
   return (
-    <MobileDisclosure label="Edit address" variant="outline">
+    <FormDisclosure label="Edit address" variant="outline">
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">Edit listing address</CardTitle>
@@ -96,6 +96,6 @@ export function EditPropertyAddressSection({
           </form>
         </CardContent>
       </Card>
-    </MobileDisclosure>
+    </FormDisclosure>
   );
 }
